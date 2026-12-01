@@ -1,17 +1,32 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, ShoppingCart, User, Menu, X, Flower2 } from "lucide-react";
+import {
+  Search,
+  ShoppingCart,
+  User,
+  Menu,
+  X,
+  Flower2,
+  ChevronDown,
+  ArrowRight,
+  Sparkles,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { getAllServices } from "@/lib/service-helpers";
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [services, setServices] = useState([]);
+  const [desktopServicesOpen, setDesktopServicesOpen] = useState(false);
+  const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
+  const dropdownRef = useRef(null);
   
-  const { user, role } = useAuth();
+  const { user } = useAuth();
   const { cartCount, isLoaded } = useCart();
 
   const getProfileLink = () => {
@@ -20,11 +35,34 @@ export default function Header() {
   };
 
   useEffect(() => {
+    const loadServices = async () => {
+      const { services: list, error } = await getAllServices();
+      if (!error && Array.isArray(list)) {
+        setServices(list);
+      }
+    };
+
+    loadServices();
+    window.addEventListener("services-updated", loadServices);
+    return () => window.removeEventListener("services-updated", loadServices);
+  }, []);
+
+  useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
     };
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDesktopServicesOpen(false);
+      }
+    };
+
     window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
   }, []);
 
   return (
@@ -61,6 +99,96 @@ export default function Header() {
             <Link href="/shop" className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors">
               Shop
             </Link>
+
+            {/* Services Dropdown */}
+            <div
+              ref={dropdownRef}
+              className="relative"
+              onMouseEnter={() => setDesktopServicesOpen(true)}
+              onMouseLeave={() => setDesktopServicesOpen(false)}
+            >
+              <div className="flex items-center gap-1">
+                <Link
+                  href="/services"
+                  onClick={() => setDesktopServicesOpen(false)}
+                  className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors py-2"
+                >
+                  Services
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setDesktopServicesOpen((prev) => !prev)}
+                  aria-label="Toggle Services Menu"
+                  className="text-stone-500 hover:text-amber-600 transition-colors p-0.5 cursor-pointer"
+                >
+                  <ChevronDown
+                    size={15}
+                    className={`transition-transform duration-200 ${
+                      desktopServicesOpen ? "rotate-180 text-amber-600" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <AnimatePresence>
+                {desktopServicesOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    transition={{ duration: 0.18 }}
+                    className="absolute left-0 top-full pt-2 w-72 z-50"
+                  >
+                    <div className="bg-white rounded-2xl shadow-xl shadow-stone-900/10 border border-stone-100 py-2 overflow-hidden">
+                      {services.length > 0 ? (
+                        <div className="max-h-72 overflow-y-auto divide-y divide-stone-50">
+                          {services.map((service) => (
+                            <Link
+                              key={service.id}
+                              href={`/services#${service.slug || service.id}`}
+                              onClick={() => setDesktopServicesOpen(false)}
+                              className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-amber-50/70 transition-colors group"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-stone-800 group-hover:text-amber-700 truncate">
+                                  {service.heading}
+                                </p>
+                                {service.tagline && (
+                                  <p className="text-[11px] text-stone-400 truncate">
+                                    {service.tagline}
+                                  </p>
+                                )}
+                              </div>
+                              <ArrowRight
+                                size={14}
+                                className="text-stone-300 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all shrink-0"
+                              />
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="px-4 py-3 text-xs text-stone-400 flex items-center gap-2">
+                          <Sparkles size={14} className="text-amber-500" />
+                          <span>Explore our bespoke services</span>
+                        </div>
+                      )}
+
+                      <div className="border-t border-stone-100 mt-1 pt-1 px-2">
+                        <Link
+                          href="/services"
+                          onClick={() => setDesktopServicesOpen(false)}
+                          className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-stone-50 hover:bg-amber-600 text-stone-700 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                        >
+                          <span>View All Services</span>
+                          <ArrowRight size={14} />
+                        </Link>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
             <Link href="/contact" className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors">
               Contact Us
             </Link>
@@ -134,6 +262,59 @@ export default function Header() {
               >
                 Shop
               </Link>
+
+              {/* Mobile Services Accordion */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setMobileServicesOpen((prev) => !prev)}
+                  className="w-full flex items-center justify-between px-3 py-3 rounded-lg text-base font-medium text-stone-700 hover:bg-stone-50 hover:text-amber-600 transition-colors"
+                >
+                  <span>Services</span>
+                  <ChevronDown
+                    size={18}
+                    className={`transition-transform duration-200 ${
+                      mobileServicesOpen ? "rotate-180 text-amber-600" : "text-stone-400"
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {mobileServicesOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden pl-4 pr-2 space-y-1 pb-2"
+                    >
+                      {services.map((service) => (
+                        <Link
+                          key={service.id}
+                          href={`/services#${service.slug || service.id}`}
+                          onClick={() => {
+                            setMobileServicesOpen(false);
+                            setMobileMenuOpen(false);
+                          }}
+                          className="block px-3 py-2 rounded-lg text-sm font-medium text-stone-600 hover:bg-amber-50 hover:text-amber-700 transition-colors border-l-2 border-stone-200 hover:border-amber-500"
+                        >
+                          {service.heading}
+                        </Link>
+                      ))}
+                      <Link
+                        href="/services"
+                        onClick={() => {
+                          setMobileServicesOpen(false);
+                          setMobileMenuOpen(false);
+                        }}
+                        className="block px-3 py-2 rounded-lg text-sm font-semibold text-amber-700 hover:bg-amber-50 transition-colors"
+                      >
+                        View All Services →
+                      </Link>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
               <Link
                 href="/contact"
                 onClick={() => setMobileMenuOpen(false)}

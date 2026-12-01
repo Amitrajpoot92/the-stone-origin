@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // 1. Products: Public read; Admin full write; Signed-in customer can decrement inventory at checkout
+    match /products/{productId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inventory', 'updatedAt'])
+        && request.resource.data.inventory is number
+        && request.resource.data.inventory >= 0
+      );
+    }
+
+    // 2. Categories: Public read; Admin full write
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 3. Settings (global_attributes, store_info): Public read; Admin full write
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 4. Services: Public read; Admin full write
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 4. Users: Owner can read & write own profile/addresses (cannot self-promote to admin); Admin can read/write all
+    match /users/{userId} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow create: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == userId
+        && (!request.resource.data.keys().hasAny(['role']) || request.resource.data.role == 'user')
+      );
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == userId
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 5. Orders: Signed-in users can create their own order and read their own orders; Admin has full access
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.userId == request.auth.uid ||
+          (request.auth.token.email != null && resource.data.customer.email == request.auth.token.email)
+        )
+      );
+      allow create: if isAdmin() || (
+        isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+      );
+      allow update, delete: if isAdmin();
+    }
+  }
+}
