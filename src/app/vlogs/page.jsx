@@ -5,53 +5,34 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import {
-  Video,
-  Play,
+  Camera,
   X,
   Calendar,
   Loader2,
   Sparkles,
   ArrowRight,
-  Film,
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  Maximize2,
 } from "lucide-react";
-import {
-  getAllVlogs,
-  extractYouTubeId,
-  getYouTubeThumbnail,
-} from "@/lib/vlog-helpers";
+import { getAllVlogs } from "@/lib/vlog-helpers";
 
-function VlogPlayer({ vlog, autoPlay = false }) {
-  const ytId = extractYouTubeId(vlog?.videoUrl);
-
-  if (ytId) {
-    return (
-      <iframe
-        src={`https://www.youtube.com/embed/${ytId}${autoPlay ? "?autoplay=1" : ""}`}
-        title={vlog.title}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        className="w-full h-full"
-      />
-    );
+const getVlogImages = (vlog) => {
+  if (Array.isArray(vlog?.images) && vlog.images.length > 0) {
+    return vlog.images;
   }
-
-  return (
-    <video
-      src={vlog?.videoUrl}
-      poster={vlog?.thumbnailUrl || undefined}
-      controls
-      autoPlay={autoPlay}
-      playsInline
-      className="w-full h-full object-contain bg-black"
-    />
-  );
-}
+  if (vlog?.imageUrl) return [vlog.imageUrl];
+  if (vlog?.thumbnailUrl) return [vlog.thumbnailUrl];
+  return [];
+};
 
 export default function VlogsPage() {
   const [vlogs, setVlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeVlog, setActiveVlog] = useState(null);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
 
   useEffect(() => {
     const loadVlogs = async () => {
@@ -63,11 +44,14 @@ export default function VlogsPage() {
     loadVlogs();
   }, []);
 
+  const openModal = (vlog, startIdx = 0) => {
+    setActiveVlog(vlog);
+    setActiveImageIdx(startIdx);
+  };
+
   const categories = [
     "All",
-    ...Array.from(
-      new Set(vlogs.map((v) => v.category).filter(Boolean))
-    ),
+    ...Array.from(new Set(vlogs.map((v) => v.category).filter(Boolean))),
   ];
 
   const filteredVlogs =
@@ -85,6 +69,8 @@ export default function VlogsPage() {
     return format(new Date(ms), "dd MMM yyyy");
   };
 
+  const modalImages = activeVlog ? getVlogImages(activeVlog) : [];
+
   return (
     <div className="min-h-screen bg-stone-50 pt-28 sm:pt-32 pb-24">
       {/* Hero Header */}
@@ -96,7 +82,7 @@ export default function VlogsPage() {
             transition={{ duration: 0.5 }}
             className="inline-flex items-center gap-2 text-amber-600 font-medium tracking-[0.28em] uppercase text-xs sm:text-sm mb-4"
           >
-            <Film size={14} /> Behind The Chisel
+            <Camera size={14} /> Behind The Chisel
           </motion.span>
 
           <motion.h1
@@ -117,7 +103,7 @@ export default function VlogsPage() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-stone-500 font-light max-w-2xl mx-auto text-base sm:text-lg leading-relaxed"
           >
-            Step inside our Makrana workshop — watch raw marble transform into divine murtis, artisan craftsmanship stories, and temple installations across India.
+            Step inside our Makrana workshop — witness raw marble turning into divine murtis, artisan craftsmanship stories, and temple installations across India.
           </motion.p>
 
           {/* Category Filter Pills */}
@@ -155,13 +141,13 @@ export default function VlogsPage() {
           ) : filteredVlogs.length === 0 ? (
             <div className="max-w-2xl mx-auto bg-white rounded-[2rem] p-10 sm:p-14 text-center border border-stone-200/80 shadow-xl shadow-stone-200/40">
               <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-6">
-                <Video size={28} strokeWidth={1.5} />
+                <Camera size={28} strokeWidth={1.5} />
               </div>
               <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mb-3">
-                Workshop Vlogs Coming Soon
+                Workshop Stories Coming Soon
               </h2>
               <p className="text-stone-500 font-light leading-relaxed mb-8">
-                Our master artisans are preparing behind-the-scenes stone carving videos. Meanwhile, explore our ready idols or request a custom sculpture.
+                Our master artisans are documenting their behind-the-scenes stone carving journeys. Meanwhile, explore our ready idols or request a custom sculpture.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link
@@ -183,53 +169,97 @@ export default function VlogsPage() {
           ) : (
             <div className="space-y-12">
               {/* Featured Latest Vlog */}
-              {featuredVlog && (
-                <div className="bg-white rounded-[2rem] sm:rounded-[2.5rem] border border-stone-200/80 shadow-xl shadow-stone-200/40 overflow-hidden">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                    <div className="lg:col-span-7 bg-black aspect-video lg:min-h-[380px]">
-                      <VlogPlayer vlog={featuredVlog} />
-                    </div>
-
-                    <div className="lg:col-span-5 p-7 sm:p-10 flex flex-col justify-between">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2.5 mb-4">
-                          <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase tracking-widest">
-                            Latest Release
+              {featuredVlog && (() => {
+                const featImages = getVlogImages(featuredVlog);
+                const cover = featImages[0];
+                return (
+                  <div className="bg-white rounded-[2rem] sm:rounded-[2.5rem] border border-stone-200/80 shadow-xl shadow-stone-200/40 overflow-hidden">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                      <div
+                        onClick={() => openModal(featuredVlog, 0)}
+                        className="lg:col-span-7 relative min-h-[280px] sm:min-h-[380px] lg:min-h-[430px] bg-stone-200 overflow-hidden group cursor-pointer"
+                      >
+                        {cover ? (
+                          <img
+                            src={cover}
+                            alt={featuredVlog.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-stone-400">
+                            <ImageIcon size={48} />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-stone-950/40 via-transparent to-transparent" />
+                        <div className="absolute bottom-4 right-4 bg-white/95 backdrop-blur-md text-stone-900 text-xs font-semibold px-3.5 py-2 rounded-full shadow flex items-center gap-1.5">
+                          <Maximize2 size={13} className="text-amber-600" />
+                          <span>
+                            View Gallery{featImages.length > 1 ? ` (${featImages.length} photos)` : ""}
                           </span>
-                          {featuredVlog.category && (
-                            <span className="px-3 py-1 rounded-full bg-stone-100 text-stone-600 text-[11px] font-medium">
-                              {featuredVlog.category}
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-5 p-7 sm:p-10 flex flex-col justify-between">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2.5 mb-4">
+                            <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase tracking-widest">
+                              Latest Story
                             </span>
+                            {featuredVlog.category && (
+                              <span className="px-3 py-1 rounded-full bg-stone-100 text-stone-600 text-[11px] font-medium">
+                                {featuredVlog.category}
+                              </span>
+                            )}
+                          </div>
+
+                          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mb-4 leading-snug">
+                            {featuredVlog.title}
+                          </h2>
+
+                          <p className="text-stone-600 font-light text-sm sm:text-base leading-relaxed whitespace-pre-line">
+                            {featuredVlog.description}
+                          </p>
+
+                          {featImages.length > 1 && (
+                            <div className="flex gap-2 mt-5 overflow-x-auto pb-1">
+                              {featImages.map((imgUrl, i) => (
+                                <button
+                                  key={i}
+                                  type="button"
+                                  onClick={() => openModal(featuredVlog, i)}
+                                  className="w-16 h-16 rounded-xl overflow-hidden border border-stone-200 hover:border-amber-500 shrink-0 cursor-pointer"
+                                >
+                                  <img
+                                    src={imgUrl}
+                                    alt={`${featuredVlog.title} ${i + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
+                              ))}
+                            </div>
                           )}
                         </div>
 
-                        <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mb-4 leading-snug">
-                          {featuredVlog.title}
-                        </h2>
+                        <div className="mt-8 pt-5 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar size={14} className="text-amber-600" />
+                            {formatDate(featuredVlog.createdAt) || "Recent"}
+                          </span>
 
-                        <p className="text-stone-600 font-light text-sm sm:text-base leading-relaxed whitespace-pre-line">
-                          {featuredVlog.description}
-                        </p>
-                      </div>
-
-                      <div className="mt-8 pt-5 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Calendar size={14} className="text-amber-600" />
-                          {formatDate(featuredVlog.createdAt) || "Recent"}
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => setActiveVlog(featuredVlog)}
-                          className="text-amber-700 hover:text-amber-900 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Play size={14} /> Expand Theater Mode
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => openModal(featuredVlog, 0)}
+                            className="text-amber-700 hover:text-amber-900 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <span>Open Full Story</span>
+                            <ArrowRight size={14} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Grid of Remaining Vlogs (Up to 20 total) */}
               {gridVlogs.length > 0 && (
@@ -246,40 +276,39 @@ export default function VlogsPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {gridVlogs.map((vlog) => {
-                      const thumb =
-                        vlog.thumbnailUrl || getYouTubeThumbnail(vlog.videoUrl);
+                      const imgs = getVlogImages(vlog);
+                      const cover = imgs[0];
+
                       return (
                         <article
                           key={vlog.id}
-                          onClick={() => setActiveVlog(vlog)}
+                          onClick={() => openModal(vlog, 0)}
                           className="group bg-white rounded-3xl border border-stone-200/80 shadow-sm hover:shadow-xl hover:border-amber-300/70 transition-all duration-300 overflow-hidden cursor-pointer flex flex-col"
                         >
-                          <div className="relative aspect-video bg-stone-900 overflow-hidden">
-                            {thumb ? (
+                          <div className="relative aspect-[4/3] bg-stone-200 overflow-hidden">
+                            {cover ? (
                               <img
-                                src={thumb}
+                                src={cover}
                                 alt={vlog.title}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               />
-                            ) : vlog.videoUrl && vlog.videoType !== "youtube" ? (
-                              <video
-                                src={vlog.videoUrl}
-                                muted
-                                className="w-full h-full object-cover opacity-85"
-                              />
-                            ) : null}
-
-                            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-transparent" />
-
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="w-12 h-12 rounded-full bg-white/95 group-hover:bg-amber-600 text-stone-900 group-hover:text-white flex items-center justify-center shadow-lg transition-all group-hover:scale-110">
-                                <Play size={18} className="ml-0.5" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-stone-400">
+                                <ImageIcon size={36} />
                               </div>
-                            </div>
+                            )}
+
+                            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/50 via-transparent to-transparent" />
 
                             {vlog.category && (
                               <span className="absolute top-3 left-3 bg-stone-950/75 backdrop-blur-md text-white text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full">
                                 {vlog.category}
+                              </span>
+                            )}
+
+                            {imgs.length > 1 && (
+                              <span className="absolute bottom-3 right-3 bg-white/90 text-stone-900 text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
+                                {imgs.length} Photos
                               </span>
                             )}
                           </div>
@@ -289,7 +318,7 @@ export default function VlogsPage() {
                               <h3 className="text-lg font-serif font-bold text-stone-900 group-hover:text-amber-700 transition-colors line-clamp-2 mb-2">
                                 {vlog.title}
                               </h3>
-                              <p className="text-stone-500 text-sm font-light line-clamp-2 leading-relaxed">
+                              <p className="text-stone-500 text-sm font-light line-clamp-3 leading-relaxed">
                                 {vlog.description}
                               </p>
                             </div>
@@ -300,7 +329,7 @@ export default function VlogsPage() {
                                 {formatDate(vlog.createdAt) || "Recent"}
                               </span>
                               <span className="text-amber-700 font-semibold group-hover:translate-x-0.5 transition-transform">
-                                Watch →
+                                Read & View →
                               </span>
                             </div>
                           </div>
@@ -315,7 +344,7 @@ export default function VlogsPage() {
         </div>
       </section>
 
-      {/* Video Theater Modal */}
+      {/* Photo Story Lightbox Modal */}
       <AnimatePresence>
         {activeVlog && (
           <motion.div
@@ -330,9 +359,9 @@ export default function VlogsPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-3xl overflow-hidden max-w-4xl w-full shadow-2xl border border-stone-200"
+              className="bg-white rounded-3xl overflow-hidden max-w-4xl w-full shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col"
             >
-              <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100 shrink-0">
                 <div className="min-w-0 pr-4">
                   {activeVlog.category && (
                     <span className="text-[10px] font-bold uppercase tracking-widest text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">
@@ -347,18 +376,58 @@ export default function VlogsPage() {
                   type="button"
                   onClick={() => setActiveVlog(null)}
                   className="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center justify-center shrink-0 cursor-pointer"
-                  aria-label="Close video modal"
+                  aria-label="Close modal"
                 >
                   <X size={18} />
                 </button>
               </div>
 
-              <div className="aspect-video bg-black">
-                <VlogPlayer vlog={activeVlog} autoPlay={true} />
+              {/* Main Image Gallery */}
+              <div className="relative bg-stone-950 aspect-video max-h-[55vh] flex items-center justify-center overflow-hidden shrink-0">
+                {modalImages[activeImageIdx] && (
+                  <img
+                    src={modalImages[activeImageIdx]}
+                    alt={`${activeVlog.title} ${activeImageIdx + 1}`}
+                    className="w-full h-full object-contain"
+                  />
+                )}
+
+                {modalImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveImageIdx(
+                          (prev) =>
+                            (prev - 1 + modalImages.length) % modalImages.length
+                        )
+                      }
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-stone-900 flex items-center justify-center shadow-lg cursor-pointer"
+                      aria-label="Previous image"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveImageIdx(
+                          (prev) => (prev + 1) % modalImages.length
+                        )
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-stone-900 flex items-center justify-center shadow-lg cursor-pointer"
+                      aria-label="Next image"
+                    >
+                      <ChevronRight size={20} />
+                    </button>
+                    <span className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 rounded-full">
+                      {activeImageIdx + 1} / {modalImages.length}
+                    </span>
+                  </>
+                )}
               </div>
 
-              <div className="p-6 max-h-48 overflow-y-auto">
-                <p className="text-stone-600 text-sm leading-relaxed whitespace-pre-line">
+              <div className="p-6 overflow-y-auto">
+                <p className="text-stone-600 text-sm sm:text-base leading-relaxed whitespace-pre-line">
                   {activeVlog.description}
                 </p>
               </div>

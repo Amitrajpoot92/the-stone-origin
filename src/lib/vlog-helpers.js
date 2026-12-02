@@ -19,27 +19,6 @@ export const VLOG_CATEGORIES = [
   "Sacred Heritage",
 ];
 
-/**
- * Extracts YouTube video ID from standard, share, embed, or Shorts URLs.
- */
-export const extractYouTubeId = (url = "") => {
-  if (!url) return null;
-  const trimmed = String(url).trim();
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
-  ];
-  for (const regex of patterns) {
-    const match = trimmed.match(regex);
-    if (match && match[1]) return match[1];
-  }
-  return null;
-};
-
-export const getYouTubeThumbnail = (url = "") => {
-  const id = extractYouTubeId(url);
-  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
-};
-
 const getMillis = (ts) => {
   if (!ts) return Date.now();
   if (typeof ts.toMillis === "function") return ts.toMillis();
@@ -68,7 +47,7 @@ export const getAllVlogs = async () => {
 };
 
 /**
- * Add a new vlog and enforce FIFO limit of 20 vlogs:
+ * Add a new image vlog and enforce FIFO limit of 20 vlogs:
  * When total exceeds 20, automatically delete the oldest uploaded vlog(s).
  */
 export const addVlog = async (vlogData) => {
@@ -89,7 +68,6 @@ export const addVlog = async (vlogData) => {
       });
 
       if (allVlogs.length > MAX_VLOGS) {
-        // Sort oldest first; treat newly created doc (or missing timestamp) as newest
         allVlogs.sort((a, b) => {
           const timeA = a.id === docRef.id ? Number.MAX_SAFE_INTEGER : getMillis(a.createdAt);
           const timeB = b.id === docRef.id ? Number.MAX_SAFE_INTEGER : getMillis(b.createdAt);

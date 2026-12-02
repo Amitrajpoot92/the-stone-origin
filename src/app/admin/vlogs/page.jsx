@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import {
-  Video,
+  Image as ImageIcon,
   Plus,
   Pencil,
   Trash2,
@@ -12,19 +12,17 @@ import {
   CheckCircle2,
   X,
   Upload,
-  Link2,
   ExternalLink,
   AlertTriangle,
-  Image as ImageIcon,
-  Play,
+  ArrowLeft,
+  ArrowRight,
+  Camera,
 } from "lucide-react";
 import {
   getAllVlogs,
   addVlog,
   updateVlog,
   deleteVlog,
-  extractYouTubeId,
-  getYouTubeThumbnail,
   MAX_VLOGS,
   VLOG_CATEGORIES,
 } from "@/lib/vlog-helpers";
@@ -33,9 +31,6 @@ const INITIAL_FORM = {
   title: "",
   category: "Carving Process",
   description: "",
-  videoSource: "upload", // "upload" | "url"
-  videoUrl: "",
-  thumbnailUrl: "",
 };
 
 export default function AdminVlogsPage() {
@@ -44,10 +39,8 @@ export default function AdminVlogsPage() {
 
   const [editingVlog, setEditingVlog] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
-  const [videoFile, setVideoFile] = useState(null);
-  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
-  const [thumbFile, setThumbFile] = useState(null);
-  const [thumbPreviewUrl, setThumbPreviewUrl] = useState("");
+  // Each item: { url?: string, file?: File, previewUrl: string }
+  const [imageItems, setImageItems] = useState([]);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState("");
@@ -76,31 +69,33 @@ export default function AdminVlogsPage() {
   const resetForm = () => {
     setEditingVlog(null);
     setFormData(INITIAL_FORM);
-    setVideoFile(null);
-    setVideoPreviewUrl("");
-    setThumbFile(null);
-    setThumbPreviewUrl("");
+    setImageItems([]);
     setError("");
     setSubmitStatus("");
   };
 
   const handleEditClick = (vlog) => {
-    const isYtOrExternal =
-      vlog.videoSource === "url" || Boolean(extractYouTubeId(vlog.videoUrl));
+    const existingUrls =
+      Array.isArray(vlog.images) && vlog.images.length > 0
+        ? vlog.images
+        : vlog.imageUrl
+        ? [vlog.imageUrl]
+        : vlog.thumbnailUrl
+        ? [vlog.thumbnailUrl]
+        : [];
 
     setEditingVlog(vlog);
     setFormData({
       title: vlog.title || "",
       category: vlog.category || "Carving Process",
       description: vlog.description || "",
-      videoSource: isYtOrExternal ? "url" : "upload",
-      videoUrl: vlog.videoUrl || "",
-      thumbnailUrl: vlog.thumbnailUrl || "",
     });
-    setVideoFile(null);
-    setVideoPreviewUrl(vlog.videoUrl || "");
-    setThumbFile(null);
-    setThumbPreviewUrl(vlog.thumbnailUrl || "");
+    setImageItems(
+      existingUrls.map((url) => ({
+        url,
+        previewUrl: url,
+      }))
+    );
     setError("");
     setSuccessMsg("");
 
@@ -133,37 +128,49 @@ export default function AdminVlogsPage() {
     setDeletingId(null);
   };
 
-  const handleVideoFileSelect = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("video/")) {
-      setError("Please select a valid video file (MP4, WebM, MOV).");
+  const handleImagesSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const validImages = files.filter((f) => f.type.startsWith("image/"));
+    if (validImages.length === 0) {
+      setError("Please select valid image files (JPG, PNG, WEBP).");
       return;
     }
-    setVideoFile(file);
-    setVideoPreviewUrl(URL.createObjectURL(file));
+
+    const newItems = validImages.map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+
+    setImageItems((prev) => [...prev, ...newItems]);
     setError("");
+    e.target.value = "";
   };
 
-  const handleThumbSelect = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image file for the thumbnail.");
-      return;
-    }
-    setThumbFile(file);
-    setThumbPreviewUrl(URL.createObjectURL(file));
-    setError("");
+  const removeImageItem = (index) => {
+    setImageItems((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const uploadMediaFile = async (file) => {
+  const moveImage = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= imageItems.length) return;
+    setImageItems((prev) => {
+      const next = [...prev];
+      const temp = next[target];
+      next[target] = next[index];
+      next[index] = temp;
+      return next;
+    });
+  };
+
+  const uploadSingleImage = async (file) => {
     const fd = new FormData();
     fd.append("file", file);
     const res = await fetch("/api/upload", { method: "POST", body: fd });
     if (!res.ok) {
       const errJson = await res.json().catch(() => ({}));
-      throw new Error(errJson.error || "File upload failed.");
+      throw new Error(errJson.error || "Image upload failed.");
     }
     const data = await res.json();
     return data.url;
@@ -184,49 +191,40 @@ export default function AdminVlogsPage() {
       return;
     }
 
+    if (imageItems.length === 0) {
+      setError("Please upload at least one image for this vlog.");
+      setSubmitting(false);
+      return;
+    }
+
     if (!trimmedDesc) {
       setError("Vlog Description is required.");
       setSubmitting(false);
       return;
     }
 
-    if (formData.videoSource === "upload" && !videoFile && !formData.videoUrl) {
-      setError("Please upload a video file.");
-      setSubmitting(false);
-      return;
-    }
-
-    if (formData.videoSource === "url" && !formData.videoUrl.trim()) {
-      setError("Please enter a YouTube or video URL.");
-      setSubmitting(false);
-      return;
-    }
-
     try {
-      let finalVideoUrl = formData.videoUrl.trim();
-      let finalThumbUrl = formData.thumbnailUrl.trim();
+      const uploadedUrls = [];
+      let uploadIndex = 0;
+      const newFilesCount = imageItems.filter((item) => item.file).length;
 
-      if (formData.videoSource === "upload" && videoFile) {
-        setSubmitStatus("Uploading video...");
-        finalVideoUrl = await uploadMediaFile(videoFile);
+      for (const item of imageItems) {
+        if (item.file) {
+          uploadIndex++;
+          setSubmitStatus(`Uploading image ${uploadIndex} of ${newFilesCount}...`);
+          const url = await uploadSingleImage(item.file);
+          uploadedUrls.push(url);
+        } else if (item.url) {
+          uploadedUrls.push(item.url);
+        }
       }
 
-      if (thumbFile) {
-        setSubmitStatus("Uploading cover thumbnail...");
-        finalThumbUrl = await uploadMediaFile(thumbFile);
-      } else if (!finalThumbUrl && formData.videoSource === "url") {
-        finalThumbUrl = getYouTubeThumbnail(finalVideoUrl);
-      }
-
-      const ytId = extractYouTubeId(finalVideoUrl);
       const payload = {
         title: trimmedTitle,
         category: formData.category,
         description: trimmedDesc,
-        videoSource: formData.videoSource,
-        videoType: ytId ? "youtube" : "video",
-        videoUrl: finalVideoUrl,
-        thumbnailUrl: finalThumbUrl,
+        imageUrl: uploadedUrls[0],
+        images: uploadedUrls,
       };
 
       setSubmitStatus(editingVlog ? "Updating vlog..." : "Publishing vlog...");
@@ -263,9 +261,6 @@ export default function AdminVlogsPage() {
     return format(new Date(ms), "dd MMM yyyy, hh:mm a");
   };
 
-  const ytPreviewId =
-    formData.videoSource === "url" ? extractYouTubeId(formData.videoUrl) : null;
-
   return (
     <div className="max-w-7xl mx-auto">
       {/* Page Header */}
@@ -275,7 +270,7 @@ export default function AdminVlogsPage() {
             Manage Studio Vlogs
           </h1>
           <p className="text-stone-500 text-sm mt-1">
-            Maximum <strong>{MAX_VLOGS} vlogs</strong> live rehte hain. 20 ke baad naya vlog upload karne par sabse purana (#1) vlog automatically delete ho jayega.
+            Photo-based studio stories! Maximum <strong>{MAX_VLOGS} vlogs</strong> live rehte hain — 20 ke baad naya upload karne par sabse purana (#1) vlog automatically delete ho jayega.
           </p>
         </div>
 
@@ -384,131 +379,82 @@ export default function AdminVlogsPage() {
                 </select>
               </div>
 
-              {/* Video Source Switch */}
+              {/* Images Upload */}
               <div>
                 <label className="text-sm font-medium text-stone-700 block mb-2">
-                  Video Source *
+                  Vlog Images * <span className="text-stone-400 font-normal">(1 or multiple photos)</span>
                 </label>
-                <div className="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-xl mb-3">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((p) => ({ ...p, videoSource: "upload" }))
-                    }
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      formData.videoSource === "upload"
-                        ? "bg-white text-stone-900 shadow-sm"
-                        : "text-stone-500 hover:text-stone-800"
-                    }`}
-                  >
-                    <Upload size={14} /> Upload File
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((p) => ({ ...p, videoSource: "url" }))
-                    }
-                    className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      formData.videoSource === "url"
-                        ? "bg-white text-stone-900 shadow-sm"
-                        : "text-stone-500 hover:text-stone-800"
-                    }`}
-                  >
-                    <Link2 size={14} /> YouTube / URL
-                  </button>
-                </div>
 
-                {formData.videoSource === "upload" ? (
-                  <div className="space-y-3">
-                    <label className="block border-2 border-dashed border-stone-300 hover:border-amber-500 rounded-xl p-4 text-center cursor-pointer bg-stone-50/50 hover:bg-amber-50/30 transition-colors">
-                      <Video size={22} className="text-amber-600 mx-auto mb-1.5" />
-                      <span className="text-xs font-medium text-stone-700 block">
-                        {videoFile
-                          ? videoFile.name
-                          : editingVlog
-                          ? "Choose new video (optional to replace)"
-                          : "Choose Video File (MP4, WebM, MOV)"}
-                      </span>
-                      <input
-                        type="file"
-                        accept="video/*"
-                        onChange={handleVideoFileSelect}
-                        className="hidden"
-                      />
-                    </label>
-
-                    {videoPreviewUrl && (
-                      <div className="rounded-xl overflow-hidden bg-black border border-stone-200 aspect-video">
-                        <video
-                          src={videoPreviewUrl}
-                          controls
-                          className="w-full h-full object-contain"
-                        />
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <input
-                      type="url"
-                      value={formData.videoUrl}
-                      onChange={(e) =>
-                        setFormData((p) => ({ ...p, videoUrl: e.target.value }))
-                      }
-                      placeholder="https://youtube.com/watch?v=... or direct .mp4 URL"
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl py-2.5 px-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
-                    />
-
-                    {ytPreviewId && (
-                      <div className="rounded-xl overflow-hidden bg-black border border-stone-200 aspect-video">
-                        <iframe
-                          src={`https://www.youtube.com/embed/${ytPreviewId}`}
-                          title="YouTube Preview"
-                          allowFullScreen
-                          className="w-full h-full"
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Cover Thumbnail */}
-              <div>
-                <label className="text-sm font-medium text-stone-700 block mb-1.5">
-                  Cover Thumbnail <span className="text-stone-400 font-normal">(Optional)</span>
-                </label>
-                <div className="flex items-center gap-4">
-                  <div className="w-24 h-16 bg-stone-100 rounded-xl border border-stone-200 flex items-center justify-center overflow-hidden relative shrink-0">
-                    {thumbPreviewUrl ||
-                    (formData.videoSource === "url" &&
-                      getYouTubeThumbnail(formData.videoUrl)) ? (
+                <div className="flex flex-wrap gap-3 mb-2">
+                  {imageItems.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="relative w-24 h-24 rounded-xl overflow-hidden bg-stone-100 border border-stone-200 group shrink-0"
+                    >
                       <img
-                        src={
-                          thumbPreviewUrl ||
-                          getYouTubeThumbnail(formData.videoUrl)
-                        }
-                        alt="Thumbnail preview"
+                        src={item.previewUrl}
+                        alt={`Vlog image ${idx + 1}`}
                         className="w-full h-full object-cover"
                       />
-                    ) : (
-                      <ImageIcon className="text-stone-300 w-6 h-6" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
+                      {idx === 0 && (
+                        <span className="absolute top-1 left-1 bg-amber-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                          Cover
+                        </span>
+                      )}
+                      <div className="absolute inset-0 bg-stone-900/45 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-1.5">
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => removeImageItem(idx)}
+                            className="bg-white/90 text-red-600 rounded-full p-1 hover:bg-red-50 cursor-pointer"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                        <div className="flex justify-between">
+                          <button
+                            type="button"
+                            onClick={() => moveImage(idx, -1)}
+                            disabled={idx === 0}
+                            className="bg-white/90 text-stone-700 rounded-full p-1 disabled:opacity-30 cursor-pointer"
+                          >
+                            <ArrowLeft size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveImage(idx, 1)}
+                            disabled={idx === imageItems.length - 1}
+                            className="bg-white/90 text-stone-700 rounded-full p-1 disabled:opacity-30 cursor-pointer"
+                          >
+                            <ArrowRight size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <label className="w-24 h-24 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/40 hover:bg-amber-50 flex flex-col items-center justify-center cursor-pointer transition-colors text-center p-2 shrink-0">
+                    <Upload size={20} className="text-amber-600 mb-1" />
+                    <span className="text-[11px] font-medium text-amber-800 leading-tight">
+                      Add Photos
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={handleThumbSelect}
-                      className="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 cursor-pointer"
+                      multiple
+                      onChange={handleImagesSelect}
+                      className="hidden"
                     />
-                  </div>
+                  </label>
                 </div>
+                <p className="text-[11px] text-stone-400">
+                  First image is shown as the main cover photo. Use arrows on hover to reorder.
+                </p>
               </div>
 
               <div>
                 <label className="text-sm font-medium text-stone-700 block mb-1.5">
-                  Description *
+                  Story / Description *
                 </label>
                 <textarea
                   rows={4}
@@ -516,7 +462,7 @@ export default function AdminVlogsPage() {
                   onChange={(e) =>
                     setFormData((p) => ({ ...p, description: e.target.value }))
                   }
-                  placeholder="Share the story, stone quality, carving technique, or temple highlights shown in this vlog..."
+                  placeholder="Share the story, stone quality, carving progress, or workshop highlights..."
                   className="w-full bg-stone-50 border border-stone-200 rounded-xl py-2.5 px-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 resize-none"
                 />
               </div>
@@ -552,7 +498,7 @@ export default function AdminVlogsPage() {
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-stone-200">
             <div className="flex items-center justify-between mb-6 border-b border-stone-100 pb-4">
               <div className="flex items-center gap-2.5">
-                <Video size={20} className="text-amber-600" />
+                <Camera size={20} className="text-amber-600" />
                 <h2 className="text-xl font-serif font-bold text-stone-900">
                   Published Vlogs ({vlogs.length}/{MAX_VLOGS})
                 </h2>
@@ -567,12 +513,12 @@ export default function AdminVlogsPage() {
               </div>
             ) : vlogs.length === 0 ? (
               <div className="py-16 text-center bg-stone-50 rounded-2xl border border-dashed border-stone-200 px-6">
-                <Video className="w-10 h-10 text-stone-300 mx-auto mb-3" />
+                <ImageIcon className="w-10 h-10 text-stone-300 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-stone-800 mb-1">
                   No Vlogs Uploaded Yet
                 </h3>
                 <p className="text-sm text-stone-500 max-w-sm mx-auto">
-                  Left form se apna pehla workshop/carving vlog upload karein. Website par latest 20 vlogs showcase honge.
+                  Left form se apna pehla workshop/carving photo vlog upload karein. Website par latest 20 vlogs showcase honge.
                 </p>
               </div>
             ) : (
@@ -581,8 +527,16 @@ export default function AdminVlogsPage() {
                   const isOldestNextToDelete =
                     vlogs.length >= MAX_VLOGS && index === vlogs.length - 1;
                   const isEditingThis = editingVlog?.id === vlog.id;
-                  const previewThumb =
-                    vlog.thumbnailUrl || getYouTubeThumbnail(vlog.videoUrl);
+                  const coverUrl =
+                    vlog.imageUrl ||
+                    (Array.isArray(vlog.images) && vlog.images[0]) ||
+                    vlog.thumbnailUrl ||
+                    "";
+                  const photoCount = Array.isArray(vlog.images)
+                    ? vlog.images.length
+                    : coverUrl
+                    ? 1
+                    : 0;
 
                   return (
                     <div
@@ -593,30 +547,26 @@ export default function AdminVlogsPage() {
                           : "border-stone-200 bg-stone-50/50 hover:bg-white hover:shadow-md"
                       }`}
                     >
-                      <div className="w-full sm:w-44 h-36 sm:h-28 rounded-xl overflow-hidden bg-stone-900 relative shrink-0 border border-stone-200 flex items-center justify-center">
-                        {previewThumb ? (
+                      <div className="w-full sm:w-44 h-36 sm:h-28 rounded-xl overflow-hidden bg-stone-200 relative shrink-0 border border-stone-200 flex items-center justify-center">
+                        {coverUrl ? (
                           <img
-                            src={previewThumb}
+                            src={coverUrl}
                             alt={vlog.title}
-                            className="w-full h-full object-cover opacity-85"
+                            className="w-full h-full object-cover"
                           />
-                        ) : vlog.videoUrl && vlog.videoType !== "youtube" ? (
-                          <video
-                            src={vlog.videoUrl}
-                            className="w-full h-full object-cover opacity-80"
-                            muted
-                          />
-                        ) : null}
-
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                          <div className="w-9 h-9 rounded-full bg-white/90 text-stone-900 flex items-center justify-center shadow">
-                            <Play size={15} className="ml-0.5" />
-                          </div>
-                        </div>
+                        ) : (
+                          <ImageIcon className="text-stone-400 w-7 h-7" />
+                        )}
 
                         <span className="absolute top-2 left-2 bg-stone-900/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                           #{index + 1}
                         </span>
+
+                        {photoCount > 1 && (
+                          <span className="absolute bottom-2 right-2 bg-black/75 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                            {photoCount} photos
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
