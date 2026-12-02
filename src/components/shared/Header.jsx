@@ -173,11 +173,19 @@ export default function Header() {
                         </div>
                       )}
 
-                      <div className="border-t border-stone-100 mt-1 pt-1 px-2">
+                      <div className="border-t border-stone-100 mt-1 pt-1 px-2 space-y-1">
+                        <Link
+                          href="/services#customisation-enquiry"
+                          onClick={() => setDesktopServicesOpen(false)}
+                          className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                        >
+                          <span>Custom Work Enquiry</span>
+                          <Sparkles size={14} />
+                        </Link>
                         <Link
                           href="/services"
                           onClick={() => setDesktopServicesOpen(false)}
-                          className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-stone-50 hover:bg-amber-600 text-stone-700 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                          className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-stone-50 hover:bg-stone-900 text-stone-700 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
                         >
                           <span>View All Services</span>
                           <ArrowRight size={14} />
@@ -301,12 +309,22 @@ export default function Header() {
                         </Link>
                       ))}
                       <Link
-                        href="/services"
+                        href="/services#customisation-enquiry"
                         onClick={() => {
                           setMobileServicesOpen(false);
                           setMobileMenuOpen(false);
                         }}
                         className="block px-3 py-2 rounded-lg text-sm font-semibold text-amber-700 hover:bg-amber-50 transition-colors"
+                      >
+                        ✨ Custom Work Enquiry
+                      </Link>
+                      <Link
+                        href="/services"
+                        onClick={() => {
+                          setMobileServicesOpen(false);
+                          setMobileMenuOpen(false);
+                        }}
+                        className="block px-3 py-2 rounded-lg text-sm font-semibold text-stone-700 hover:bg-stone-100 transition-colors"
                       >
                         View All Services →
                       </Link>

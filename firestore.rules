@@ -72,5 +72,21 @@ service cloud.firestore {
       );
       allow update, delete: if isAdmin();
     }
+
+    // 7. Sequential Enquiry Counter (non-PII sequence number only)
+    match /counters/custom_enquiries {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['seq'])
+        && request.resource.data.seq == 1;
+      allow update: if request.resource.data.keys().hasOnly(['seq'])
+        && request.resource.data.seq == resource.data.seq + 1;
+    }
+
+    // 8. Custom Statue Enquiries: Public submit (enquiry only); Admin-only read/update/delete
+    match /custom_enquiries/{enquiryDocId} {
+      allow create: if request.resource.data.enquiryId is string
+        && request.resource.data.status == 'New';
+      allow read, update, delete: if isAdmin();
+    }
   }
 }

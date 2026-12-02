@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { getAllServices } from "@/lib/service-helpers";
 import { getStoreInfo } from "@/lib/product-helpers";
+import CustomisationEnquiryForm from "@/components/pages/services/CustomisationEnquiryForm";
 
 export default function ServicesPage() {
   const [services, setServices] = useState([]);
@@ -119,7 +120,7 @@ export default function ServicesPage() {
           </motion.p>
 
           {/* Quick Section Jump Pills */}
-          {!loading && services.length > 0 && (
+          {!loading && (
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -138,6 +139,13 @@ export default function ServicesPage() {
                   </a>
                 );
               })}
+              <a
+                href="#customisation-enquiry"
+                className="px-4 py-2 rounded-full bg-amber-600 hover:bg-stone-900 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm inline-flex items-center gap-1.5"
+              >
+                <Sparkles size={13} />
+                <span>Custom Work Enquiry</span>
+              </a>
             </motion.div>
           )}
         </div>
@@ -278,6 +286,31 @@ export default function ServicesPage() {
               })}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Customisation Work Enquiry Section */}
+      <section
+        id="customisation-enquiry"
+        className="scroll-mt-24 md:scroll-mt-28 px-4 sm:px-6 lg:px-8 mt-20 sm:mt-24"
+      >
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-10 sm:mb-12">
+            <span className="inline-flex items-center gap-1.5 text-amber-600 font-medium tracking-[0.28em] uppercase text-xs sm:text-sm mb-3">
+              <Hammer size={14} /> Bespoke Commission
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-stone-900 mb-4">
+              Customisation{" "}
+              <span className="font-cursive text-4xl sm:text-6xl text-amber-600 font-normal">
+                Work Enquiry
+              </span>
+            </h2>
+            <p className="text-stone-500 font-light max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+              Want a custom-made deity idol, human portrait, pet sculpture, memorial, or artistic piece? Share your requirements & reference images below — our team will review and contact you on WhatsApp Business with a tailored quotation.
+            </p>
+          </div>
+
+          <CustomisationEnquiryForm storeInfo={storeInfo} />
         </div>
       </section>
 
