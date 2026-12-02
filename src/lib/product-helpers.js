@@ -103,13 +103,28 @@ export const addCategory = async (categoryData) => {
   }
 };
 
+// Update an existing category (Admin Only)
+export const updateCategory = async (docId, categoryData) => {
+  try {
+    const docRef = doc(db, "categories", docId);
+    await updateDoc(docRef, {
+      ...categoryData,
+      updatedAt: serverTimestamp(),
+    });
+    return { error: null };
+  } catch (error) {
+    console.error("Error updating category:", error);
+    return { error: error.message };
+  }
+};
+
 // Fetch all categories
 export const getAllCategories = async () => {
   try {
     const querySnapshot = await getDocs(collection(db, "categories"));
     const categories = [];
-    querySnapshot.forEach((doc) => {
-      categories.push({ id: doc.id, ...doc.data() });
+    querySnapshot.forEach((docSnap) => {
+      categories.push({ docId: docSnap.id, id: docSnap.id, ...docSnap.data() });
     });
     return { categories, error: null };
   } catch (error) {
