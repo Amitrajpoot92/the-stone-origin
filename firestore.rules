@@ -42,6 +42,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 5. Vlogs: Public read; Admin full write (20-vlog FIFO managed by admin client)
+    match /vlogs/{vlogId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // 4. Users: Owner can read & write own profile/addresses (cannot self-promote to admin); Admin can read/write all
     match /users/{userId} {
       allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);

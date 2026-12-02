@@ -94,7 +94,7 @@ export default function Header() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex flex-wrap items-center space-x-6 lg:space-x-8">
+          <nav className="hidden md:flex flex-wrap items-center space-x-5 lg:space-x-7">
             <Link href="/" className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors">
               Home
             </Link>
@@ -204,6 +204,9 @@ export default function Header() {
               </AnimatePresence>
             </div>
 
+            <Link href="/vlogs" className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors">
+              Vlogs
+            </Link>
             <Link href="/contact" className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors">
               Contact Us
             </Link>
@@ -339,6 +342,13 @@ export default function Header() {
                 </AnimatePresence>
               </div>
 
+              <Link
+                href="/vlogs"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-3 rounded-lg text-base font-medium text-stone-700 hover:bg-stone-50 hover:text-amber-600 transition-colors"
+              >
+                Vlogs
+              </Link>
               <Link
                 href="/contact"
                 onClick={() => setMobileMenuOpen(false)}

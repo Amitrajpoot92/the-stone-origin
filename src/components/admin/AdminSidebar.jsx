@@ -14,7 +14,8 @@ import {
   LayoutGrid,
   SlidersHorizontal,
   Sparkles,
-  MessageSquareQuote
+  MessageSquareQuote,
+  Video
 } from "lucide-react";
 
 export default function AdminSidebar() {
@@ -24,6 +25,7 @@ export default function AdminSidebar() {
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { name: "Categories", href: "/admin/categories", icon: LayoutGrid },
     { name: "Services", href: "/admin/services", icon: Sparkles },
+    { name: "Vlogs", href: "/admin/vlogs", icon: Video },
     { name: "Custom Enquiries", href: "/admin/enquiries", icon: MessageSquareQuote },
     { name: "Attributes", href: "/admin/attributes", icon: SlidersHorizontal },
     { name: "Add Product", href: "/admin/add-product", icon: PlusSquare },

@@ -71,6 +71,7 @@ export default function Footer() {
               <p className="text-stone-500 font-medium tracking-[0.2em] uppercase text-[10px] mb-4">Support</p>
               <ul className="space-y-3 text-stone-300 font-light text-sm">
                 <li><Link href="/services" className="hover:text-amber-500 transition-colors">Services</Link></li>
+                <li><Link href="/vlogs" className="hover:text-amber-500 transition-colors">Studio Vlogs</Link></li>
                 <li><Link href="/contact" className="hover:text-amber-500 transition-colors">Contact Us</Link></li>
                 <li><Link href="/return-policy" className="hover:text-amber-500 transition-colors">Return Policy</Link></li>
                 <li><Link href="/terms" className="hover:text-amber-500 transition-colors">Terms & Conditions</Link></li>
