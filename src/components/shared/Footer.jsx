@@ -72,8 +72,8 @@ export default function Footer() {
               <ul className="space-y-3 text-stone-300 font-light text-sm">
                 <li><Link href="/services" className="hover:text-amber-500 transition-colors">Services</Link></li>
                 <li><Link href="/contact" className="hover:text-amber-500 transition-colors">Contact Us</Link></li>
-                <li><Link href="/shipping" className="hover:text-amber-500 transition-colors">Shipping Policy</Link></li>
-                <li><Link href="/faq" className="hover:text-amber-500 transition-colors">FAQ</Link></li>
+                <li><Link href="/return-policy" className="hover:text-amber-500 transition-colors">Return Policy</Link></li>
+                <li><Link href="/terms" className="hover:text-amber-500 transition-colors">Terms & Conditions</Link></li>
               </ul>
             </div>
 
@@ -155,7 +155,7 @@ export default function Footer() {
           </div>
           
           <div className="flex gap-6 text-[10px] text-stone-500 uppercase tracking-widest">
-            <Link href="/privacy" className="hover:text-stone-300 transition-colors">Privacy</Link>
+            <Link href="/return-policy" className="hover:text-stone-300 transition-colors">Return Policy</Link>
             <Link href="/terms" className="hover:text-stone-300 transition-colors">Terms</Link>
           </div>
         </div>
