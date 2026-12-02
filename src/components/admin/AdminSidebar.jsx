@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { 
   LayoutDashboard, 
@@ -10,7 +11,6 @@ import {
   ShoppingCart, 
   Users, 
   Settings,
-  Flower2,
   LayoutGrid,
   SlidersHorizontal,
   Sparkles,
@@ -40,8 +40,16 @@ export default function AdminSidebar() {
       
       {/* Brand Logo */}
       <div className="h-20 flex items-center px-6 bg-stone-950 border-b border-stone-800">
-        <Link href="/admin" className="flex items-center gap-2 group">
-          <Flower2 className="text-amber-500 w-6 h-6 group-hover:rotate-45 transition-transform duration-500" />
+        <Link href="/admin" className="flex items-center gap-3 group">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-white to-stone-100 p-1.5 shadow border border-amber-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
+            <Image
+              src="/home-image/original-logo.png"
+              alt="The Stone Origin Logo"
+              width={36}
+              height={36}
+              className="w-full h-full object-contain"
+            />
+          </div>
           <span className="font-cursive text-2xl text-amber-500 font-normal">
             Admin Panel
           </span>

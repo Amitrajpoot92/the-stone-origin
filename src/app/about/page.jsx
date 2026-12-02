@@ -121,17 +121,20 @@ export default function AboutPage() {
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 1 }}
-            className="w-full max-w-2xl aspect-[3/2] relative mb-16"
+            className="relative mb-14 flex items-center justify-center"
           >
             {/* Soft glow behind logo */}
-            <div className="absolute inset-0 bg-amber-600/20 blur-[100px] rounded-full"></div>
+            <div className="absolute -inset-8 bg-amber-600/25 blur-[80px] rounded-full pointer-events-none"></div>
             
-            <Image 
-              src="/home-image/logo-dark.png" 
-              alt="The Stone Origin Identity" 
-              fill 
-              className="object-contain drop-shadow-2xl"
-            />
+            <div className="relative w-48 h-48 sm:w-64 sm:h-64 rounded-[2.5rem] bg-gradient-to-br from-white via-stone-50 to-stone-200 p-8 sm:p-10 shadow-2xl border border-amber-500/30 flex items-center justify-center">
+              <Image 
+                src="/home-image/original-logo.png" 
+                alt="The Stone Origin Identity" 
+                width={220}
+                height={220}
+                className="w-full h-full object-contain drop-shadow-md"
+              />
+            </div>
           </motion.div>
 
           <motion.div

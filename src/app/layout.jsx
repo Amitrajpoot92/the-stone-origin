@@ -23,6 +23,11 @@ const greatVibes = Great_Vibes({
 export const metadata = {
   title: "The Stone Origin | Premium Divine Idols & Statues",
   description: "Discover premium handcrafted stone, marble, and brass idols. Bring divine energy and aesthetic beauty to your home.",
+  icons: {
+    icon: "/home-image/original-logo.png",
+    shortcut: "/home-image/original-logo.png",
+    apple: "/home-image/original-logo.png",
+  },
 };
 
 export default function RootLayout({ children }) {

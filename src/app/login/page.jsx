@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Flower2, Mail, Lock, User, Loader2, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Mail, Lock, User, Loader2, Eye, EyeOff } from "lucide-react";
 import { loginWithEmail, registerWithEmail, loginWithGoogle } from "@/lib/auth-helpers";
 import { useAuth } from "@/context/AuthContext";
 
@@ -100,8 +100,14 @@ function LoginContent() {
           />
         </div>
         <div className="relative z-10 flex flex-col justify-center p-16 lg:p-24 h-full">
-          <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center text-amber-600 mb-8 shadow-2xl">
-            <Flower2 size={32} strokeWidth={1.5} />
+          <div className="w-16 h-16 bg-white rounded-2xl p-2.5 flex items-center justify-center mb-8 shadow-2xl border border-amber-500/20">
+            <Image
+              src="/home-image/original-logo.png"
+              alt="The Stone Origin Logo"
+              width={48}
+              height={48}
+              className="w-full h-full object-contain"
+            />
           </div>
           <h1 className="text-5xl lg:text-7xl font-serif font-bold text-white mb-6 leading-tight">
             Enter the <br />
@@ -119,8 +125,14 @@ function LoginContent() {
           
           {/* Mobile Header (Visible only on mobile) */}
           <div className="md:hidden flex flex-col items-center mb-10">
-            <div className="w-12 h-12 bg-stone-900 rounded-full flex items-center justify-center text-amber-600 mb-4 shadow-xl">
-              <Flower2 size={24} strokeWidth={1.5} />
+            <div className="w-14 h-14 bg-white border border-stone-200 rounded-2xl p-2 flex items-center justify-center mb-4 shadow-xl">
+              <Image
+                src="/home-image/original-logo.png"
+                alt="The Stone Origin Logo"
+                width={44}
+                height={44}
+                className="w-full h-full object-contain"
+              />
             </div>
             <h1 className="text-3xl font-serif font-bold text-stone-900 text-center">
               Enter the <span className="font-cursive text-amber-600 font-normal">Sanctuary</span>
