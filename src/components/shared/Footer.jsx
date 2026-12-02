@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Instagram, Facebook, Twitter, ArrowUpRight, MapPin, Phone, Mail, MessageCircle } from "lucide-react";
 import { getStoreInfo } from "@/lib/product-helpers";
 
@@ -35,9 +36,20 @@ export default function Footer() {
           
           {/* Brand */}
           <div className="w-full lg:w-1/3">
-            <h2 className="text-3xl font-serif font-bold text-white mb-3">
-              The Stone <span className="font-cursive text-amber-500 font-normal text-4xl">Origin</span>
-            </h2>
+            <Link href="/" className="inline-flex items-center gap-3.5 mb-4 group">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-white to-stone-100 p-2 shadow-lg shadow-black/40 border border-amber-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
+                <Image
+                  src="/home-image/original-logo.png"
+                  alt="The Stone Origin Logo"
+                  width={56}
+                  height={56}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-white leading-tight">
+                The Stone <span className="font-cursive text-amber-500 font-normal text-3xl sm:text-4xl">Origin</span>
+              </h2>
+            </Link>
             <p className="text-stone-400 text-sm font-light leading-relaxed max-w-xs">
               Crafting divinity through centuries-old techniques. The pinnacle of Makrana marble artistry.
             </p>

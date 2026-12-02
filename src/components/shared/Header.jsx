@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -9,7 +10,6 @@ import {
   User,
   Menu,
   X,
-  Flower2,
   ChevronDown,
   ArrowRight,
   Sparkles,
@@ -77,9 +77,18 @@ export default function Header() {
         <div className="flex items-center justify-between h-14 md:h-20">
           
           <div className="flex-shrink-0">
-            <Link href="/" className="flex items-center gap-2 group">
-              <Flower2 className="text-amber-500 w-6 h-6 md:w-7 md:h-7 group-hover:rotate-45 transition-transform duration-500" />
-              <span className="font-cursive text-3xl md:text-4xl font-normal bg-gradient-to-r from-amber-300 via-amber-500 to-amber-700 bg-clip-text text-transparent drop-shadow-sm pb-1 tracking-wide">
+            <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
+              <div className="relative w-9 h-9 md:w-11 md:h-11 shrink-0 flex items-center justify-center">
+                <Image
+                  src="/home-image/original-logo.png"
+                  alt="The Stone Origin Logo"
+                  width={48}
+                  height={48}
+                  priority
+                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                />
+              </div>
+              <span className="font-cursive text-2xl sm:text-3xl md:text-4xl font-normal bg-gradient-to-r from-amber-400 via-amber-500 to-amber-700 bg-clip-text text-transparent drop-shadow-sm pb-1 tracking-wide">
                 The Stone Origin
               </span>
             </Link>
