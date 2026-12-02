@@ -25,7 +25,7 @@ export default function Header() {
   const [desktopServicesOpen, setDesktopServicesOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
   const dropdownRef = useRef(null);
-  
+
   const { user } = useAuth();
   const { cartCount, isLoaded } = useCart();
 
@@ -67,15 +67,14 @@ export default function Header() {
 
   return (
     <header
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-        scrolled
+      className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled
           ? "bg-white shadow-sm"
           : "bg-white/95"
-      }`}
+        }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14 md:h-20">
-          
+
           <div className="flex-shrink-0">
             <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group">
               <div className="relative w-9 h-9 md:w-11 md:h-11 shrink-0 flex items-center justify-center">
@@ -100,7 +99,7 @@ export default function Header() {
               Home
             </Link>
             <Link href="/about" className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors">
-              About Us
+              Our Story
             </Link>
             <Link href="/categories" className="text-[14px] lg:text-[15px] font-medium text-stone-700 hover:text-amber-600 transition-colors">
               Categories
@@ -132,9 +131,8 @@ export default function Header() {
                 >
                   <ChevronDown
                     size={15}
-                    className={`transition-transform duration-200 ${
-                      desktopServicesOpen ? "rotate-180 text-amber-600" : ""
-                    }`}
+                    className={`transition-transform duration-200 ${desktopServicesOpen ? "rotate-180 text-amber-600" : ""
+                      }`}
                   />
                 </button>
               </div>
@@ -263,16 +261,16 @@ export default function Header() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-3 rounded-lg text-base font-medium text-stone-700 hover:bg-stone-50 hover:text-amber-600 transition-colors"
               >
-                About Us
+                Our Story
               </Link>
-              <Link 
+              <Link
                 href="/categories"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-3 rounded-lg text-base font-medium text-stone-700 hover:bg-stone-50 hover:text-amber-600 transition-colors"
               >
                 Categories
               </Link>
-              <Link 
+              <Link
                 href="/shop"
                 onClick={() => setMobileMenuOpen(false)}
                 className="block px-3 py-3 rounded-lg text-base font-medium text-stone-700 hover:bg-stone-50 hover:text-amber-600 transition-colors"
@@ -290,9 +288,8 @@ export default function Header() {
                   <span>Services</span>
                   <ChevronDown
                     size={18}
-                    className={`transition-transform duration-200 ${
-                      mobileServicesOpen ? "rotate-180 text-amber-600" : "text-stone-400"
-                    }`}
+                    className={`transition-transform duration-200 ${mobileServicesOpen ? "rotate-180 text-amber-600" : "text-stone-400"
+                      }`}
                   />
                 </button>
 
