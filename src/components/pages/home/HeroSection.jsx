@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 
 const HERO_IMAGES = [
@@ -26,14 +26,26 @@ const SLIDE_INTERVAL_MS = 4500;
 
 export default function HeroSection() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const timerRef = useRef(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  const startAutoPlay = useCallback(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % HERO_IMAGES.length);
     }, SLIDE_INTERVAL_MS);
+  }, []);
 
-    return () => clearTimeout(timer);
-  }, [activeIndex]);
+  useEffect(() => {
+    startAutoPlay();
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
+  const handleSelectSlide = (index) => {
+    setActiveIndex(index);
+    startAutoPlay();
+  };
 
   return (
     <div className="relative w-full bg-stone-50">
@@ -74,7 +86,7 @@ export default function HeroSection() {
                 <button
                   key={img.src}
                   type="button"
-                  onClick={() => setActiveIndex(index)}
+                  onClick={() => handleSelectSlide(index)}
                   aria-label={`Show slide ${index + 1}`}
                   className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
                     isActive
