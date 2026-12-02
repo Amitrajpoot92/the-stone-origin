@@ -73,6 +73,21 @@ export const updateOrderStatus = async (orderId, status) => {
   }
 };
 
+// Update order tracking / courier / admin note details (Admin Only)
+export const updateOrderDetails = async (orderId, updates) => {
+  try {
+    const docRef = doc(db, "orders", orderId);
+    await updateDoc(docRef, {
+      ...updates,
+      updatedAt: serverTimestamp(),
+    });
+    return { error: null };
+  } catch (error) {
+    console.error("Error updating order details:", error);
+    return { error: error.message };
+  }
+};
+
 // Fetch orders for a specific user (supports both email and userId)
 export const getUserOrders = async (email, userId) => {
   try {
